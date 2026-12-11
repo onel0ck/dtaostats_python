@@ -19,10 +19,10 @@ log = logging.getLogger("dtaostats")
 
 # Your own node on this machine. Nothing else is contacted at runtime: no public fallback.
 DEFAULT_URL = "ws://127.0.0.1:9944"
-TESTED_SPEC_VERSION = 498   # subtensor v498; storage layout and logic mirrored from this tag
-# 497 runs finney up to block 9638795 and equals 498 in every storage item and code path read
-# here (DESIGN.md "Runtime upgrade 497 -> 498"), so past blocks need no warning either
-TESTED_SPEC_VERSIONS = (497, TESTED_SPEC_VERSION)
+TESTED_SPEC_VERSION = 502   # subtensor v502: storage layout checked, coinbase replayed (DESIGN.md)
+# 497-501 ran finney before it; every storage item and code path read here is the same as in
+# 498 and 502 (DESIGN.md "Runtime upgrades"), so past blocks need no warning either
+TESTED_SPEC_VERSIONS = (497, 498, 499, 500, 501, TESTED_SPEC_VERSION)
 
 
 def parse_args(argv=None):

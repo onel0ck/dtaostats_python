@@ -50,6 +50,15 @@ class StorageSchemaTest(unittest.TestCase):
                 self.assertEqual(value, item.default, name)
 
 
+class StorageSchemaV502Test(StorageSchemaTest):
+    """Spec 502 (finney since 2026-12-11): the 70 items read here are unchanged since 498."""
+    SPEC = 502
+
+    def test_same_as_498(self):
+        with open(os.path.join(HERE, "storage_schema_v498.json")) as f:
+            self.assertEqual(json.load(f)["storage"], self.meta)
+
+
 class StorageSchemaV497Test(StorageSchemaTest):
     """Spec 497 (finney before block 9638795): past blocks decode with the same layout."""
     SPEC = 497

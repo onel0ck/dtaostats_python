@@ -3,8 +3,8 @@ block B+1, per subnet and in rao (archive-node fixtures in fixtures/replay/, wri
 scripts/replay_check.py --save).
 
 Covered: SubnetTaoInEmission (TAO injected), SubnetExcessTao (the chain buy) and
-SubnetAlphaInEmission (alpha injected), on nine block pairs: four of spec 497 and five of
-spec 498, starting with 9638796, the first block the 498 runtime executed. Three of them
+SubnetAlphaInEmission (alpha injected), on eleven block pairs: four of spec 497, five of
+spec 498 and two of spec 502, starting with 9638796, the first block the 498 runtime executed. Three of them
 refresh the emission gate bar (block % 360 == 0); there the recomputed EmissionGateBar
 must equal the stored one. 9641879 and 9644321 had extrinsics that moved root stake or a
 subnet's alpha issuance after RootProp was stored; 9645888 ran two epochs.
@@ -22,7 +22,8 @@ from dtaostats.storage import SnapshotSource, fetch_state, load_snapshot
 
 HERE = os.path.join(os.path.dirname(__file__), "fixtures", "replay")
 BLOCKS = (9633100, 9633357, 9633599, 9633711,               # spec 497; state at B, B+1 recorded
-          9638795, 9641879, 9644039, 9644321, 9645887)      # spec 498 (code set in 9638795)
+          9638795, 9641879, 9644039, 9644321, 9645887,      # spec 498 (code set in 9638795)
+          9701359, 9702000)                                 # spec 502
 # Stored values are whole rao, so ~1 rao is the floor. Where alpha injection is not capped
 # it is TAO emission / price: 1/price amplifies the ~3e-8 relative noise of the fixed-point
 # emission shares, most on the cheapest subnets (sn49 at price 0.0022: 3.06-3.45 rao).

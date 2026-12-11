@@ -3,9 +3,9 @@
 dtaostats reads one block's worth of subtensor storage, computes the
 dtaostats.io metrics from it, runs a 28-day "nobody trades" forward
 simulation of the coinbase, and writes `dtaostats.json` / `dtaostats.csv`.
-All chain logic mirrors subtensor **v498**, the Finney runtime since block
-9638796. v497 is identical in everything we read ("Runtime upgrade 497 →
-498" below). Paths are relative to `pallets/` and the same in both tags. Longer
+All chain logic mirrors subtensor **v498**, which equals the current Finney
+runtime **v502** in everything we read (README, "Runtime upgrades 498 → 502"),
+as does v497 ("Runtime upgrade 497 → 498" below). Paths are relative to `pallets/` and the same in both tags. Longer
 derivations are in [docs/](docs/).
 
 ```
@@ -87,7 +87,7 @@ Measured on the image:
   router solicitations. First files after 13.5 s (10.4 s read over the
   internet), then 2.7-3.2 s per block (read 1.1-1.3 s).
 The storage layout is declared in `storage.py` and checked against the
-spec-497 and spec-498 metadata (`tests/test_storage_schema.py`). `rpc.py` reconnects once
+spec-497, 498 and 502 metadata (`tests/test_storage_schema.py`). `rpc.py` reconnects once
 per dropped connection (`tests/test_rpc.py`).
 
 **Dependencies.**

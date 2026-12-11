@@ -4,8 +4,8 @@ Computes the [dtaostats.io](https://dtaostats.io) per-subnet statistics
 straight from a subtensor node and writes `dtaostats.json` and
 `dtaostats.csv` for every block: pool state, liquidation and dereg numbers,
 yields, and a "nobody trades" forecast of the coinbase (1 day, 1 week and
-4 weeks by default). It follows the current chain logic, subtensor spec 498
-(finney since block 9638796). For everything it reads, spec 497 is the same,
+4 weeks by default). It follows the current chain logic, subtensor spec 502
+(finney since 2026-12-11). For everything it reads, specs 497-501 are the same,
 so older blocks work too.
 How each number is computed: [DESIGN.md](DESIGN.md). Every key, with its
 unit: [SCHEMA.md](SCHEMA.md).
@@ -167,6 +167,29 @@ The four spec-497 pairs give 1.0, 0.99 and 2.8 rao. The recomputed
 `scripts/replay_check.py` repeats the check against any archive node, and
 nine of the pairs are fixtures in `tests/test_replay.py`.
 
+## Runtime upgrades 498 → 502
+
+Finney ran specs 499, 500, 501 and 502 between 5 and 11 December. Nothing
+in the model had to change:
+
+* **Storage.** `scripts/storage_schema.py --block 9640000 --compare 9702000`:
+  the 70 items we read have the same hashers, defaults, modifiers and types
+  in 498 and 502 (502 adds 27 items, post-quantum keys and admin-utils, that
+  we do not read). `tests/fixtures/storage_schema_v502.json` is tested.
+* **Logic.** `git diff v498 v502` is empty for `block_emission.rs`,
+  `subnet_emissions.rs`, `block_step.rs`, `basket_flush.rs` and `gamma.rs`.
+  `run_coinbase.rs` restructures the per-hotkey dividend split (parent and
+  child shares), which the per-subnet forecast does not model; `claim_root.rs`
+  and `stake_utils.rs` change user calls (basket swaps, collateral), not the
+  coinbase.
+* **Coinbase replay.** `scripts/replay_check.py` on four spec-502 pairs
+  (9701000-9702001, three subnet epochs): worst errors 1.0 rao TAO in,
+  0.99 rao chain buy, 2.84 rao alpha in, the same as on 498. Two of them are
+  fixtures in `tests/test_replay.py`.
+
+The tested spec is now 502, and the "differs from the tested spec" warning
+no longer appears on finney. The check took about 15 minutes.
+
 ## Runtime upgrade 497 → 498
 
 Finney set the spec-498 code in block 9638795; 9638796 is the first block
@@ -219,8 +242,8 @@ python3 -m unittest discover -s tests -t .      # or: docker compose run --rm te
 ```
 
 The tests run offline. They cover SCALE decoding and hashing, the coinbase,
-balancer and basket math, the storage layout against the spec-497 and
-spec-498 metadata, the next-block coinbase on nine archive block pairs, RPC
+balancer and basket math, the storage layout against the spec-497, 498 and
+502 metadata, the next-block coinbase on eleven archive block pairs, RPC
 reconnects, the cache, horizons and the per-block loop. They also check the
 run contract: the default node, no other host in the code or compose file,
 complete documents from one block, and a cycle time bound. An end-to-end test

@@ -23,35 +23,31 @@ unit: [SCHEMA.md](SCHEMA.md).
 docker compose up -d
 ```
 
-That is all it needs: `./out/dtaostats.json` and `dtaostats.csv` appear a few
-seconds later. By default the container runs as root, so `./out` is writable
-whoever owns the clone, and the files belong to root. To run it unprivileged,
-with the files owned by you:
+That is all it needs: one container, and `./data/dtaostats.json` and
+`dtaostats.csv` appear a few seconds later (`./data` comes with the clone). The
+container runs as uid 1000. If the clone belongs to another user, run it as
+that user, so that it may write `./data` and owns the files:
 
 ```sh
 DTAOSTATS_UID=$(id -u) DTAOSTATS_GID=$(id -g) docker compose up -d
 ```
 
-* **Node.** The default is the archive node on the same host, port 9944
-  (`ws://127.0.0.1:9944`; the backend uses the host network). It is the only
-  connection the backend makes. Another node: `DTAOSTATS_URL=ws://…`.
+* **Node.** The default is the archive node on the same host, port 9944,
+  reached as `ws://host.docker.internal:9944` through the docker host gateway
+  (no host networking): the node must accept connections from the docker
+  bridge (listen on `0.0.0.0`). It is the only connection the backend makes.
+  Another node: `DTAOSTATS_URL=ws://…`.
 * **Build needs:** Docker Hub for `python:3.12-slim` (`registry-1.docker.io`,
   `auth.docker.io` and its blob CDN `production.cloudfront.docker.com`), and
   `pypi.org` and `files.pythonhosted.org` for the websockets and numpy
   wheels. These are the DNS names a `--no-cache --pull` build looked up.
-  `--profile web` also pulls `nginx:stable-alpine` from Docker Hub.
 * **Runtime needs only your node:** no other host, no DNS lookup for
   `127.0.0.1`, no telemetry. The healthcheck reads a local file.
   `scripts/lockdown_check.sh NODE_URL` shows this. It runs the image behind
   a firewall that lets out only the node's IP:port, records every packet,
   and lists the connection attempts.
-* **Bridge network instead of host network:** in `docker-compose.yml`,
-  delete `network_mode: host`, uncomment `extra_hosts`, and set
-  `DTAOSTATS_URL=ws://host.docker.internal:9944`. The node must listen on
-  `0.0.0.0`, and the firewall must let the docker bridge reach port 9944.
-
 The first files are written about 6-9 s after start (one full read of
-~20 MB, then the forecast). After that `./out/dtaostats.{json,csv}` are rewritten
+~20 MB, then the forecast). After that `./data/dtaostats.{json,csv}` are rewritten
 for every finalized block in about 2 s, so each block is done well before the
 next one arrives 12 s later:
 
@@ -67,25 +63,21 @@ slower than one block per cycle, blocks are processed in order. More than 50
 blocks behind, the backend skips to the head. `DTAOSTATS_EVERY=N` processes
 every Nth block.
 
-With `DTAOSTATS_UID`/`DTAOSTATS_GID` set, `./out` must be writable for that
-user (after a run as root: `sudo chown -R $(id -u):$(id -g) out`). If it is
-not, the backend says so once and waits until it is. The image on its own
-(`docker run`, without compose) runs as its unprivileged user `dtaostats`,
-uid 1000. The container counts as unhealthy when `dtaostats.json` is more than
-2 minutes old. `--profile web` also serves `./out` with CORS on
-http://localhost:8082. The frontend can read `./out` directly.
+If `./data` is not writable for the container's user, the backend says so
+once and waits until it is. The container counts as unhealthy when
+`dtaostats.json` is more than 2 minutes old. The frontend can read `./data`
+directly.
 
 | variable (`.env` works too) | default | meaning |
 | --- | --- | --- |
-| `DTAOSTATS_URL` | `ws://127.0.0.1:9944` | subtensor websocket endpoint, the only host contacted |
+| `DTAOSTATS_URL` | `ws://host.docker.internal:9944` (compose; `ws://127.0.0.1:9944` without Docker) | subtensor websocket endpoint, the only host contacted |
 | `DTAOSTATS_EVERY` | `1` | blocks between outputs |
 | `DTAOSTATS_HORIZONS` | `1d,7d,28d` | forecast horizons (units b, m, h, d, w) |
 | `DTAOSTATS_STEP`, `DTAOSTATS_MAX_STEP` | `10`, `360` | simulation step: 10 blocks to the first horizon, then as many steps per horizon (DESIGN.md "Step size") |
 | `DTAOSTATS_FORECAST_EVERY` | `1` | `N` > 1: simulate every Nth block only and reuse the forecast in between (`meta.forecast_block`) |
-| `DTAOSTATS_PER_BLOCK_DIR` | off | e.g. `/out/blocks`: also keep `<block>.json` per block |
+| `DTAOSTATS_PER_BLOCK_DIR` | off | e.g. `/data/blocks`: also keep `<block>.json` per block |
 | `DTAOSTATS_PER_BLOCK_KEEP` | `7200` | per-block files kept (one day) |
-| `DTAOSTATS_OUT`, `DTAOSTATS_PORT` | `./out`, `8082` | host output directory, web port |
-| `DTAOSTATS_UID`, `DTAOSTATS_GID` | `0` (root) | user the container runs as; set both to your `id -u` / `id -g` to run unprivileged and own the files |
+| `DTAOSTATS_UID`, `DTAOSTATS_GID` | `1000` | user the container runs as; it must be able to write `./data`, and owns the files |
 | `DTAOSTATS_JSON_EXTRAS` | `0` | `1`: every per-subnet key in the JSON |
 
 ## Run without Docker

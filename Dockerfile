@@ -10,8 +10,7 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-compile -r requirements.txt
 
-# Unprivileged default user of the image (plain `docker run`). Compose overrides it:
-# root by default, so that ./out is always writable, or DTAOSTATS_UID:DTAOSTATS_GID.
+# Unprivileged user of the image, uid 1000 (compose: DTAOSTATS_UID:DTAOSTATS_GID to change it).
 RUN useradd --uid 1000 --user-group --no-create-home --shell /usr/sbin/nologin dtaostats
 
 COPY dtaostats ./dtaostats
@@ -20,7 +19,7 @@ COPY scripts ./scripts
 COPY SCHEMA.md ./
 
 USER dtaostats
-ENV DTAOSTATS_OUT_DIR=/out
+ENV DTAOSTATS_OUT_DIR=/data
 # healthy while the output JSON is younger than 2 minutes (it is rewritten every block)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
   CMD ["python", "-c", "import os,sys,time; p=os.path.join(os.environ.get('DTAOSTATS_OUT_DIR','.'),'dtaostats.json'); sys.exit(not os.path.exists(p) or time.time()-os.path.getmtime(p)>120)"]

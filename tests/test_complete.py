@@ -40,12 +40,17 @@ class DefaultNodeTest(unittest.TestCase):
 
     @unittest.skipUnless(os.path.exists(os.path.join(ROOT, "docker-compose.yml")),
                          "not in the image")
-    def test_compose_points_at_the_host_node(self):
+    def test_compose_one_container_host_node_data_dir(self):
         with open(os.path.join(ROOT, "docker-compose.yml")) as f:
             compose = f.read()
-        self.assertIn("DTAOSTATS_URL: ${DTAOSTATS_URL:-ws://127.0.0.1:9944}", compose)
-        backend = compose.split("  backend:")[1].split("\n  web:")[0]
-        self.assertRegex(backend, r"\n    network_mode: host\s")
+        # the host's node through the docker host gateway: no host networking, one container
+        self.assertIn("DTAOSTATS_URL: ${DTAOSTATS_URL:-ws://host.docker.internal:9944}", compose)
+        self.assertIn('- "host.docker.internal:host-gateway"', compose)
+        self.assertNotIn("network_mode", compose)
+        services = compose.split("\nservices:\n")[1]
+        self.assertEqual(re.findall(r"^  (\w+):$", services, re.M), ["backend", "test"])
+        self.assertIn("- ./data:/data", compose)
+        self.assertIn('user: "${DTAOSTATS_UID:-1000}:${DTAOSTATS_GID:-1000}"', compose)
 
     @unittest.skipUnless(os.path.exists(os.path.join(ROOT, "docker-compose.yml")),
                          "not in the image")

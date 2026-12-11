@@ -42,7 +42,7 @@ nsenter -t "$PID" -n tcpdump -i any -n -U -w "$WORK/capture.pcap" 2>/dev/null &
 DUMP=$!
 sleep 1
 docker run -d --name "$RUN" --network "container:$NS" --user "$(id -u):$(id -g)" \
-    -e DTAOSTATS_URL="$URL" -v "$WORK:/out" "$IMAGE" >/dev/null
+    -e DTAOSTATS_URL="$URL" -v "$WORK:/data" "$IMAGE" >/dev/null
 until [ "$(docker logs "$RUN" 2>&1 | grep -c 'done in')" -ge "$BLOCKS" ]; do
     if [ "$(docker inspect -f '{{.State.Running}}' "$RUN")" != true ]; then
         docker logs "$RUN"; exit 1

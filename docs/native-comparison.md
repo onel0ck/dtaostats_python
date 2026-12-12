@@ -46,9 +46,10 @@ The comparison script is the native project's `compare_forecast.py`:
   staked to validators and by the owner cut when the owner hotkey validates.
 * **`est_yield_per_4week` (41 → 98 of 128 within 5 %).** Miners sell what an
   epoch pays them, at the epoch. This comparison used `--miner-sell own-hotkey`
-  (only the incentive that lands on their own hotkey), as the native run does;
-  on sn58 and sn120 all incentive is autostaked to another hotkey, and on sn99
-  half goes to the owner's hotkey. The default is now `all`. A subnet whose epoch
+  (no incentive autostaked elsewhere, none of hotkeys that also earn dividends),
+  as the native run did. On sn58 every miner also earns dividends, on sn120 each
+  miner does that or autostakes elsewhere, and on sn99 half goes to the owner's
+  hotkey. The default is now `all`. A subnet whose epoch
   pays no incentive gives the miner slot to its validators
   (`run_coinbase.rs::drain_pending`).
 

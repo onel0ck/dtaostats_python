@@ -430,10 +430,10 @@ alternative is an option (README, "Choices"). The values used are written to
 2. **Miner selling** (`--miner-sell`, default `all`): in the miners-sell
    columns (`est_yield_per_4week`, `yield_4wpct`) miners sell all the
    incentive an epoch pays them, as the original page assumed. `own-hotkey`
-   sells only what lands on the miners' own hotkeys and keeps incentive
-   autostaked to another hotkey. That was the default before this change; on
-   subnets whose miners autostake everything elsewhere (sn58, sn120) the
-   "miners sell" scenario then sold nothing: sn58 at block 9693197 showed
+   leaves out incentive autostaked to another hotkey and incentive of hotkeys
+   that also earn dividends. That was the default before this change; on
+   subnets where every miner also validates (sn58, sn116) the "miners sell"
+   scenario then sold nothing: sn58 at block 9693197 showed
    +20.9 % instead of −33.3 %.
 3. **Basket checks** (`--basket-check`, default `chain`): a root dividend
    reaches a validator's basket only when `basket_flush.rs` admits it (credits

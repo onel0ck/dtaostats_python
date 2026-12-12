@@ -87,7 +87,7 @@ class Choices:
     alpha_burned: str = "conservation"   # or "counter": AlphaAssets.AlphaBurned
     yield_base: str = "dividend-stake"   # or "all-staked": the original's base (all stake, no take)
     takeover_tao: float = 3000.0         # TH of the takeover columns
-    miner_sell: str = "all"              # or "own-hotkey": only incentive staked on the miners' hotkeys
+    miner_sell: str = "all"              # or "own-hotkey": see DESIGN.md "Choices"
     basket_check: str = "chain"          # or "off": every queue flushed, no basket_flush.rs price checks
 
     def __post_init__(self):

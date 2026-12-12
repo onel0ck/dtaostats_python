@@ -219,7 +219,7 @@ The values used are recorded in `meta.choices`; background is in
 | option (env `DTAOSTATS_…`) | default | alternative |
 | --- | --- | --- |
 | `--root-sell F` | `1`: every root dividend reaching a basket is claimed and sold | any fraction |
-| `--miner-sell` | `all`: miners sell all the incentive an epoch pays them (original) | `own-hotkey`: only what lands on their own hotkey |
+| `--miner-sell` | `all`: miners sell all the incentive an epoch pays them (original) | `own-hotkey`: no incentive autostaked to another hotkey, none of hotkeys that also earn dividends |
 | `--basket-check` | `chain`: a root dividend reaches a basket only when `basket_flush.rs`'s price checks admit it | `off`: every queue is flushed on its visit |
 | `--alpha-held` | `with-pending`: also count emitted, not yet staked alpha | `staked-only` (original) |
 | `--alpha-burned` | `conservation`: alpha_out − held | `counter`: `AlphaBurned` |

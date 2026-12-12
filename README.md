@@ -5,7 +5,7 @@ straight from a subtensor node and writes `dtaostats.json` and
 `dtaostats.csv` for every block: pool state, liquidation and dereg numbers,
 yields, and a "nobody trades" forecast of the coinbase (1 day, 1 week and
 4 weeks by default). It follows the current chain logic, subtensor spec 502
-(finney since 2026-12-11). For everything it reads, specs 497-501 are the same,
+(finney since block 9695241). For everything it reads, specs 497-501 are the same,
 so older blocks work too.
 How each number is computed: [DESIGN.md](DESIGN.md). Every key, with its
 unit: [SCHEMA.md](SCHEMA.md).
@@ -41,11 +41,12 @@ DTAOSTATS_UID=$(id -u) DTAOSTATS_GID=$(id -g) docker compose up -d
   `auth.docker.io` and its blob CDN `production.cloudfront.docker.com`), and
   `pypi.org` and `files.pythonhosted.org` for the websockets and numpy
   wheels. These are the DNS names a `--no-cache --pull` build looked up.
-* **Runtime needs only your node:** no other host, no DNS lookup for
-  `127.0.0.1`, no telemetry. The healthcheck reads a local file.
+* **Runtime needs only your node:** no other host, no
+  telemetry (docker puts `host.docker.internal` in the container's hosts file). The healthcheck reads a local file.
   `scripts/lockdown_check.sh NODE_URL` shows this. It runs the image behind
   a firewall that lets out only the node's IP:port, records every packet,
   and lists the connection attempts.
+
 The first files are written about 6-9 s after start (one full read of
 ~20 MB, then the forecast). After that `./data/dtaostats.{json,csv}` are rewritten
 for every finalized block in about 2 s, so each block is done well before the
@@ -161,26 +162,24 @@ nine of the pairs are fixtures in `tests/test_replay.py`.
 
 ## Runtime upgrades 498 → 502
 
-Finney ran specs 499, 500, 501 and 502 between 5 and 11 December. Nothing
-in the model had to change:
+Finney switched to spec 499 at block 9679903 (8 December), 501 at 9693957
+and 502 at 9695241 (both 10 December); 500 never ran. Nothing in the model
+had to change:
 
-* **Storage.** `scripts/storage_schema.py --block 9640000 --compare 9702000`:
-  the 70 items we read have the same hashers, defaults, modifiers and types
-  in 498 and 502 (502 adds 27 items, post-quantum keys and admin-utils, that
-  we do not read). `tests/fixtures/storage_schema_v502.json` is tested.
-* **Logic.** `git diff v498 v502` is empty for `block_emission.rs`,
-  `subnet_emissions.rs`, `block_step.rs`, `basket_flush.rs` and `gamma.rs`.
-  `run_coinbase.rs` restructures the per-hotkey dividend split (parent and
-  child shares), which the per-subnet forecast does not model; `claim_root.rs`
-  and `stake_utils.rs` change user calls (basket swaps, collateral), not the
-  coinbase.
-* **Coinbase replay.** `scripts/replay_check.py` on four spec-502 pairs
-  (9701000-9702001, three subnet epochs): worst errors 1.0 rao TAO in,
-  0.99 rao chain buy, 2.84 rao alpha in, the same as on 498. Two of them are
-  fixtures in `tests/test_replay.py`.
-
-The tested spec is now 502, and the "differs from the tested spec" warning
-no longer appears on finney. The check took about 15 minutes.
+* **Storage.** `scripts/storage_schema.py --block 9640000 --compare B`, with
+  B on 499, 501 and 502: the 70 items we read have the same hashers,
+  defaults, modifiers and types. The 502 fixture is tested.
+* **Logic.** Between v498 and v502, `block_emission.rs`,
+  `subnet_emissions.rs`, `block_step.rs`, `basket_flush.rs` and `gamma.rs`
+  are identical. `run_coinbase.rs` splits validator dividends over parent
+  and child hotkeys differently; the forecast works per subnet and reads the
+  resulting dividends from the chain. `claim_root.rs` and `stake_utils.rs`
+  change user calls, and the swap pallet handles limit prices and empty
+  reserves, not the price curve.
+* **Coinbase replay.** `scripts/replay_check.py` on twelve pairs run by 499,
+  501 and 502 (two gate-bar refreshes, six subnet epochs): worst errors
+  1.0 rao TAO in, 1.0 rao chain buy, 2.87 rao alpha in, as on 498. Two
+  spec-502 pairs are fixtures in `tests/test_replay.py`.
 
 ## Runtime upgrade 497 → 498
 

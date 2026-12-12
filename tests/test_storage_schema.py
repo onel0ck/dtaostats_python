@@ -51,7 +51,7 @@ class StorageSchemaTest(unittest.TestCase):
 
 
 class StorageSchemaV502Test(StorageSchemaTest):
-    """Spec 502 (finney since 2026-12-11): the 70 items read here are unchanged since 498."""
+    """Spec 502 (finney since block 9695241): the 70 items read here are unchanged since 498."""
     SPEC = 502
 
     def test_same_as_498(self):

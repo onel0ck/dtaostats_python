@@ -1,5 +1,5 @@
 """Our storage item definitions vs the runtime metadata of specs 497 and 498 (hashers,
-defaults). Both fixtures come from scripts/storage_schema.py; the 70 items we read are
+defaults). Both fixtures come from scripts/storage_schema.py; the 74 items we read are
 identical in the two specs (498 only adds GammaBalances, which we do not read)."""
 import json
 import os
@@ -22,7 +22,7 @@ class StorageSchemaTest(unittest.TestCase):
         assert fixture["spec_version"] == cls.SPEC
         cls.meta = fixture["storage"]
         cls.items = {f"{i.pallet}.{i.name}": i for i in [
-            *st.GLOBALS.values(), *st.SUBNET_MAPS.values(), *st.DOUBLE_MAPS.values(),
+            *st.GLOBALS.values(), *st.SUBNET_MAPS.values(), *st.DOUBLE_MAPS.values(), *st.LOCK_MAPS.values(),
             st.TOTAL_HOTKEY_ALPHA, st.DELEGATES, st.ALPHA_V2, st.TOTAL_HOTKEY_SHARES_V2,
             st.KEYS, st.OWNER, st.AUTO_STAKE_DESTINATION]}
 
@@ -51,8 +51,17 @@ class StorageSchemaTest(unittest.TestCase):
 
 
 class StorageSchemaV502Test(StorageSchemaTest):
-    """Spec 502 (finney since block 9695241): the 70 items read here are unchanged since 498."""
+    """Spec 502 (finney since block 9695241): the 74 items read here are unchanged since 498."""
     SPEC = 502
+
+    def test_same_as_498(self):
+        with open(os.path.join(HERE, "storage_schema_v498.json")) as f:
+            self.assertEqual(json.load(f)["storage"], self.meta)
+
+
+class StorageSchemaV506Test(StorageSchemaTest):
+    """Spec 506 (finney since block 9729425): the items read here are unchanged since 498."""
+    SPEC = 506
 
     def test_same_as_498(self):
         with open(os.path.join(HERE, "storage_schema_v498.json")) as f:

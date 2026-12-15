@@ -27,7 +27,7 @@ SKIP = {"Timestamp.Now", "System.LastRuntimeUpgrade"}
 
 
 def our_items() -> list[str]:
-    items = [*st.GLOBALS.values(), *st.SUBNET_MAPS.values(), *st.DOUBLE_MAPS.values(),
+    items = [*st.GLOBALS.values(), *st.SUBNET_MAPS.values(), *st.DOUBLE_MAPS.values(), *st.LOCK_MAPS.values(),
              st.TOTAL_HOTKEY_ALPHA, st.DELEGATES, st.ALPHA_V2, st.TOTAL_HOTKEY_SHARES_V2,
              st.KEYS, st.OWNER, st.AUTO_STAKE_DESTINATION]
     return sorted({f"{i.pallet}.{i.name}" for i in items} - SKIP)

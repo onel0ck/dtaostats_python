@@ -4,10 +4,9 @@ Computes the [dtaostats.io](https://dtaostats.io) per-subnet statistics
 straight from a subtensor node and writes `dtaostats.json` and
 `dtaostats.csv` for every block: pool state, liquidation and dereg numbers,
 yields, and a "nobody trades" forecast of the coinbase (1 day, 1 week and
-4 weeks by default). It follows the current chain logic, subtensor spec 502
-(finney since block 9695241), and is ready for v505: the one rule that
-changes follows the spec of the block. For everything it reads, specs
-497-501 equal 502, so older blocks work too.
+4 weeks by default). It follows the current chain logic, subtensor spec 506
+(finney since block 9729425). The one rule that changed since 502 follows
+the spec of the block, so older blocks (from spec 497) work too.
 How each number is computed: [DESIGN.md](DESIGN.md). Every key, with its
 unit: [SCHEMA.md](SCHEMA.md).
 
@@ -161,28 +160,45 @@ The four spec-497 pairs give 1.0, 0.99 and 2.8 rao. The recomputed
 `scripts/replay_check.py` repeats the check against any archive node, and
 nine of the pairs are fixtures in `tests/test_replay.py`.
 
-## Ready for v505
+## Runtime upgrade 502 → 506
 
-v505 was tagged on 14 December; finney still ran 502 when this was written
-(15 December). One rule the model uses changes: v505 removes
+Finney went from 502 straight to 506 at block 9729425 (15 December). v506 is
+v505 with a new version number. One rule the model uses changed: v505 removed
 `scale_price_shares_by_miner_burn`, so a subnet that burns its miner
 emission keeps its full share of the TAO emission. `chain.py::share_burn`
 applies the old rule up to spec 502 and the new one from 505. The spec is
-read with every block, so the switch needs no restart and no new version.
+read with every block, so the switch needed no restart.
 
 * **Size.** At block 9728315 the new rule moves `yield_4wpct` by a median of
   0.36 points (p90 2.4, max 17.7 on sn95); 33 of 135 subnets move by more
   than 1 point. A forecast made before the switch uses the rule of its block.
-* **Check.** The v505 runtime, built natively, executed one block on the
-  state of block 9728508. The prediction is within 1.0 rao (TAO in), 0.98 rao
-  (chain buy) and 3.23 rao (alpha in) on all 135 subnets. With the old rule
-  it is off by up to 4.9 million rao. It is a test in `tests/test_replay.py`.
+* **Check on the live chain.** `scripts/replay_check.py` on blocks 9729440,
+  9729460 and 9729480 (spec 506): within 1.0 rao (TAO in), 1.03 rao (chain
+  buy) and 3.2 rao (alpha in) on all 135 subnets.
+* **Check before the switch.** The v505 runtime, built natively, executed one
+  block on the state of block 9728508, with the same agreement. The old rule
+  is off by up to 4.9 million rao there. It is a test in `tests/test_replay.py`.
+* **Storage.** The 74 items read here have the same hashers and defaults in
+  the metadata of spec 506 as in 498 (`tests/test_storage_schema.py`).
 * **Not modelled.** v505 also recycles the validators' alpha of an epoch that
   pays no dividend. The sell allowance for baskets and the lending pallet
   are new and depend on user calls.
-* **Storage.** v505 adds maps in the subtensor pallet; by its source, the
-  items we read are unchanged. They are not yet compared with the metadata
-  of a 505 block (`scripts/storage_schema.py --compare`).
+
+## Change of subnet owner inside a forecast
+
+A subnet older than a year passes to the hotkey whose lock conviction exceeds
+18 % of the eligible alpha (`change_subnet_owner_if_needed`, in v502 and v506).
+Locks mature with time, so this can happen inside the 28 days. It matters
+where the owner's hotkey earns the miner incentive: the incentive is withheld
+only while the hotkey belongs to the owner, and is paid out and sold after.
+`ownership.py` finds these changes from the locks as they stand.
+
+At block 9728508 there is one, sn74, whose challenger holds 17.4 %. Its
+`yield_4wpct` goes from +11.6 % to -3.6 %; the runtime itself, simulated for
+28 days, gives -3.5 %. The change comes out at block 9747393 here and 9748860
+there (4 epochs later), because the eligible alpha is held constant here.
+Over the 135 subnets the two forecasts differ by a median of 0.015 points
+(p90 0.11, max 5.7 on sn136).
 
 ## Runtime upgrades 498 → 502
 
@@ -191,7 +207,7 @@ and 502 at 9695241 (both 10 December); 500 never ran. Nothing in the model
 had to change:
 
 * **Storage.** `scripts/storage_schema.py --block 9640000 --compare B`, with
-  B on 499, 501 and 502: the 70 items we read have the same hashers,
+  B on 499, 501 and 502: the 70 items read at the time have the same hashers,
   defaults, modifiers and types. The 502 fixture is tested.
 * **Logic.** Between v498 and v502, `block_emission.rs`,
   `subnet_emissions.rs`, `block_step.rs`, `basket_flush.rs` and `gamma.rs`

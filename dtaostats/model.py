@@ -55,6 +55,8 @@ class Subnets:
     fast_price: np.ndarray        # SubnetFastMovingPrice: basket price anchor (spot if unset)
     no_incentive: np.ndarray      # bool: no miner has incentive, validators get the miner slot
     owner_earns: np.ndarray       # bool: the owner hotkey earned dividends at the last epoch
+    takeover: np.ndarray          # epoch block at which the subnet changes owner (int64 max: none)
+    takeover_burned: np.ndarray   # share of miner incentive withheld from then on
     miner_own: np.ndarray         # share of miner incentive staked on the miners' own hotkeys
     owner: list = field(default_factory=list)
     # beta baskets, one row per validator hotkey with a basket or queued credits
@@ -170,6 +172,8 @@ def build(st: ChainState) -> Subnets:
         pending_root=col("PendingRootAlphaDivs", RAO),
         root_take=root_take,
         no_incentive=np.array([not any(S[n]["Incentive"]) for n in nets]),
+        takeover=np.array([st.takeovers.get(n, (np.iinfo(np.int64).max,))[0] for n in nets], dtype=np.int64),
+        takeover_burned=np.array([st.takeovers.get(n, (0, 0.0))[1] for n in nets]),
         miner_own=np.array([st.miner_own.get(n, 1.0) for n in nets]),
         owner_earns=np.array([S[n]["SubnetOwnerHotkey"] in st.earners.get(n, ()) for n in nets]),
         fast_price=np.array([S[n]["SubnetFastMovingPrice"] if S[n]["SubnetFastMovingPrice"]

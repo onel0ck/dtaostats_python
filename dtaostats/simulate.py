@@ -150,7 +150,16 @@ def run(sn: Subnets, scenarios=(Scenario(),), horizons=(C.BLOCKS_PER_DAY,),
                for i in range(k_s)]
     _record(results, 0, x, y, w, held - prot, growth)
     block = sn.block
+    # change of subnet owner (ownership.py): the epoch that makes it already pays its whole
+    # tempo of incentive by the new owner, so the new split starts one tempo earlier
+    pays_from = np.where(emit, sn.takeover - tempo, np.iinfo(np.int64).max)
     for k, mark in _steps(schedule):
+        changed = pays_from <= block
+        if changed.any():
+            miner_burned = np.where(changed, sn.takeover_burned, miner_burned)
+            held_share = owner + validator + miner * (1.0 - miner_burned) + gamma_frac
+            miner_left = miner * (1.0 - miner_burned)
+            pays_from = np.where(changed, np.iinfo(np.int64).max, pays_from)
         # -- 1. emission shares (subnet_emissions.rs::get_shares)
         mp_e = np.where(emit, mp, 0.0)
         pre_gate = np.where(emit, C.scale_by_miner_burn(C.price_shares(mp_e), share_burned), 0.0)

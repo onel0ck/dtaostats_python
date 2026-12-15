@@ -4,7 +4,8 @@ dtaostats reads one block's worth of subtensor storage, computes the
 dtaostats.io metrics from it, runs a 28-day "nobody trades" forward
 simulation of the coinbase, and writes `dtaostats.json` / `dtaostats.csv`.
 All chain logic mirrors subtensor **v498**, which equals the current Finney
-runtime **v502** in everything we read (README, "Runtime upgrades 498 → 502"),
+runtime **v506** in everything we read but one rule, which follows the spec of the
+block (README, "Runtime upgrade 502 → 506"),
 as does v497 ("Runtime upgrade 497 → 498" below). Paths are relative to `pallets/` and the same in both tags. Longer
 derivations are in [docs/](docs/).
 
@@ -17,6 +18,7 @@ chain.py    float mirrors of the coinbase / emission / balancer / basket formula
 simulate.py vectorised forward simulation (all subnets x all scenarios at once)
 metrics.py  per-subnet metrics + summary numbers
 output.py   JSON/CSV rendering, atomic writes
+ownership.py  subnet owner changes by lock conviction inside the forecast
 cli.py      one-shot, daemon loop, offline replay
 ```
 
@@ -185,6 +187,11 @@ moving price first, with ties going to the earliest registration.
 
 ## Simulation
 
+Before the first step, `ownership.py` looks for subnets that change owner by lock
+conviction within 90 days (README, "Change of subnet owner inside a forecast"). From the
+epoch of the change on, the withheld share of miner incentive is what the new owner's
+hotkeys earn. New locks, unlocks and the validators' reaction are not modelled.
+
 `simulate.py` steps to the longest `--horizons` entry (28 days by default)
 with all subnets and scenarios in one numpy array. The steps are 10 blocks
 to day 1, 60 to day 7 and 210 to day 28 ("Step size"). Each step does what
@@ -352,7 +359,7 @@ and swap code changed. The emission path (`allot_gamma_emission`,
 
 What we checked:
 * **Storage.** `scripts/storage_schema.py --block 9638794 --compare 9638800`
-  resolves each item in the runtime metadata. All 70 items we read have
+  resolves each item in the runtime metadata. All 70 items read at the time have
   the same hashers, modifier, default and type; the only new item is
   `GammaBalances`. The spec-498 fixture joins the spec-497 one in
   `tests/test_storage_schema.py`.

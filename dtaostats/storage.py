@@ -19,6 +19,7 @@ import json
 import logging
 from dataclasses import dataclass, field
 
+from . import ownership
 from . import scale as S
 
 log = logging.getLogger(__name__)
@@ -69,6 +70,8 @@ GLOBALS = {i.name: i for i in [
     Item(SM, "TaoInRefundDeploymentBlock", S.u64, 0),
     Item(SM, "NetworkRegistrationStartBlock", S.u64, 0),
     Item(SM, "GammaEnabled", S.boolean, False),
+    Item(SM, "MaturityRate", S.u64, 934_866),
+    Item(SM, "UnlockRate", S.u64, 934_866),
     # subnet set and runtime: a change invalidates the daemon's cache
     Item(SM, "TotalNetworks", S.u16, 0),
     Item("System", "LastRuntimeUpgrade", S.last_runtime_upgrade, None),
@@ -126,6 +129,12 @@ SUBNET_MAPS = {i.name: i for i in [
 ]}
 
 # ---- double maps enumerated by prefix -------------------------------------
+# (netuid, hotkey) -> LockState (locked mass, conviction, last update) of all locks on a hotkey
+LOCK_MAPS = {i.name: i for i in [
+    Item(SM, "HotkeyLock", S.tup(S.u64, S.u64f64, S.u64), None, (ID, B2)),
+    Item(SM, "DecayingHotkeyLock", S.tup(S.u64, S.u64f64, S.u64), None, (ID, B2)),
+]}
+
 DOUBLE_MAPS = {i.name: i for i in [
     # (hotkey, netuid) -> root-dividend alpha queued for a validator's beta basket
     Item(SM, "PendingBasketDeposits", S.u64, 0, (B2, ID)),
@@ -255,6 +264,7 @@ class ChainState:
     root_credits: dict = field(default_factory=dict)     # (hotkey, netuid) -> last root credit (rao)
     basket_holdings: dict = field(default_factory=dict)  # (hotkey, netuid) -> escrow stake (rao)
     miner_own: dict = field(default_factory=dict)        # netuid -> incentive share staked on miners' own hotkeys
+    takeovers: dict = field(default_factory=dict)        # netuid -> (epoch block, withheld share after it)
 
 
 def _decode(item: Item, raw: bytes | None):
@@ -449,9 +459,10 @@ async def fetch_state(source, block: int, block_hash: str, spec_version: int,
         return value if value is not None else cache.put(name, block, await read())
 
     owners = sorted(basket_hotkeys | {hk for _, hk, _ in root_pairs})
-    st.basket_holdings, st.miner_own = await asyncio.gather(
+    st.basket_holdings, st.miner_own, st.takeovers = await asyncio.gather(
         cached("baskets", lambda: _read_baskets(source, owners)),
-        cached("miner_own", lambda: _read_miners(source, st)))
+        cached("miner_own", lambda: _read_miners(source, st)),
+        cached("takeovers", lambda: _read_takeovers(source, st)))
     log.debug("state: %d subnets, %d basket credits (%d hotkeys), %d dividend earners, "
               "%d root dividend earners", len(st.subnets), len(st.basket_queue),
               st.basket_hotkeys, len(dividend_pairs), len(root_pairs))
@@ -502,3 +513,42 @@ async def _read_miners(source, st: ChainState) -> dict:
         if (dest is None or dest == hk) and hk not in st.earners.get(n, ()):
             own[n] = own.get(n, 0) + v
     return {n: own.get(n, 0) / t for n, t in total.items() if t}
+
+
+async def _read_takeovers(source, st: ChainState) -> dict:
+    """Coming changes of subnet owner by lock conviction (ownership.py): per subnet the
+    epoch block and the share of miner incentive withheld from then on (what the new
+    owner's hotkeys earn)."""
+    import asyncio
+    listed = await asyncio.gather(*(source.keys(it.prefix) for it in LOCK_MAPS.values()))
+    rows = [(name, *_split_dmap_key(it, k), k) for (name, it), ks in zip(LOCK_MAPS.items(), listed) for k in ks]
+    rows = [r for r in rows if r[1] in st.subnets and r[1]]
+    owner_keys = {hk: OWNER.key(hk) for _, _, hk, _ in rows}
+    vals = await source.query([k for *_, k in rows] + list(owner_keys.values()))
+    coldkey = {hk: _decode(OWNER, vals[k]) for hk, k in owner_keys.items()}
+    locks: dict = {}
+    for name, n, hk, k in rows:
+        if vals[k] is not None:
+            locks.setdefault(n, []).append((hk, name == "HotkeyLock", *_decode(LOCK_MAPS[name], vals[k])))
+    changes = {}
+    for n, own in locks.items():
+        sub = st.subnets[n]
+        mine = {hk for hk, *_ in own if coldkey[hk] in (sub["SubnetOwner"], bytes(32), None)}
+        change = ownership.leader_change(
+            own, sub["SubnetOwnerHotkey"], mine,
+            sub["SubnetAlphaOut"] - sub["SubnetProtocolAlpha"] - sub["AlphaBurned"],
+            sub["NetworkRegisteredAt"], max(sub["LastEpochBlock"] + sub["Tempo"], st.block + 1), sub["Tempo"],
+            st.globals["UnlockRate"], st.globals["MaturityRate"])
+        if change:
+            changes[n] = change
+    out = {}
+    for n, (block, king) in changes.items():
+        earners = [(uid, v) for uid, v in enumerate(st.subnets[n]["Incentive"]) if v]
+        keys = [KEYS.key(n.to_bytes(2, "little"), uid.to_bytes(2, "little")) for uid, _ in earners]
+        hk_raw = await source.query(keys)
+        oks = [OWNER.key(_decode(KEYS, hk_raw[k])) for k in keys]
+        owners = await source.query(oks)
+        kept = sum(v for (_, v), ok in zip(earners, oks) if _decode(OWNER, owners[ok]) == coldkey[king])
+        out[n] = (block, kept / max(sum(v for _, v in earners), 1))
+        log.debug("sn%d passes to %s at block %d by lock conviction", n, S.ss58(king), block)
+    return out

@@ -53,6 +53,14 @@
    "hashers": [],
    "modifier": "Default"
   },
+  "SubtensorModule.DecayingHotkeyLock": {
+   "default": "0x00",
+   "hashers": [
+    "Identity",
+    "Blake2_128Concat"
+   ],
+   "modifier": "Optional"
+  },
   "SubtensorModule.Delegates": {
    "default": "0x142e",
    "hashers": [
@@ -99,6 +107,14 @@
    "hashers": [],
    "modifier": "Default"
   },
+  "SubtensorModule.HotkeyLock": {
+   "default": "0x00",
+   "hashers": [
+    "Identity",
+    "Blake2_128Concat"
+   ],
+   "modifier": "Optional"
+  },
   "SubtensorModule.Incentive": {
    "default": "0x00",
    "hashers": [
@@ -119,6 +135,11 @@
    "hashers": [
     "Identity"
    ],
+   "modifier": "Default"
+  },
+  "SubtensorModule.MaturityRate": {
+   "default": "0xd2430e0000000000",
+   "hashers": [],
    "modifier": "Default"
   },
   "SubtensorModule.MinerBurned": {
@@ -444,6 +465,11 @@
     "Identity",
     "Identity"
    ],
+   "modifier": "Default"
+  },
+  "SubtensorModule.UnlockRate": {
+   "default": "0xd2430e0000000000",
+   "hashers": [],
    "modifier": "Default"
   },
   "Swap.BalancerAlphaReservoir": {

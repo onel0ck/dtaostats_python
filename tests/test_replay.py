@@ -60,6 +60,26 @@ class ReplayTest(unittest.TestCase):
             self.assertGreater((chain[:, 1] > 0).sum(), 40)
         print(f"\nreplay max |error| (rao): {worst}")
 
+    def test_spec_505_rule_against_the_native_runtime(self):
+        # Before finney ran v505: its runtime, built natively, executed one block on this
+        # state. From spec 505 on MinerBurned no longer lowers a subnet's emission share.
+        with open(os.path.join(HERE, "native_v505_next_block.json")) as f:
+            native = json.load(f)
+        b = native["state_block"]
+        meta, raw = load_snapshot(os.path.join(HERE, f"state_{b}.json.gz"))
+        st = asyncio.run(fetch_state(SnapshotSource(raw), b, meta["hash"], meta["spec"]))
+
+        def errors(spec):
+            st.spec_version = spec
+            sn = model.build(st)
+            want = np.array([native["subnets"][str(int(n))] for n in sn.netuid], dtype=float)
+            tao_in, alpha_in, excess, _ = C.next_block_emission(sn, b + 1)
+            return np.abs(np.array([tao_in, excess, alpha_in]).T * 1e9 - want).max(axis=0)
+
+        for err, limit in zip(errors(505), MAX_RAO.values()):
+            self.assertLessEqual(err, limit)
+        self.assertGreater(errors(502)[0], 1e6)     # the old rule is far off
+
     def test_root_proportion_is_recomputed(self):
         # In block 9641879 root stake moved after the coinbase had stored RootProp; the next
         # coinbase recomputes the proportion (get_subnet_terms). With the stored value every

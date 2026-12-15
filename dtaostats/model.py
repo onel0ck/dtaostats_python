@@ -36,6 +36,7 @@ class Subnets:
     moving_price: np.ndarray
     halving_blocks: np.ndarray
     miner_burned: np.ndarray
+    share_burned: np.ndarray      # the part of it that lowers the emission share (0 from spec 505)
     root_prop: np.ndarray
     split: np.ndarray             # (n, 5) [burn, recycle, owner, validator, miner] fractions
     gamma: list                   # per subnet: [(target_netuid, fraction)]
@@ -154,7 +155,8 @@ def build(st: ChainState) -> Subnets:
         dividend_stake=np.where(div_stake > 0, div_stake, staked),
         validator_take=take,
         moving_price=col("SubnetMovingPrice"), halving_blocks=col("EMAPriceHalvingBlocks"),
-        miner_burned=np.minimum(col("MinerBurned"), 1.0), root_prop=col("RootProp"),
+        miner_burned=np.minimum(col("MinerBurned"), 1.0),
+        share_burned=C.share_burn(np.minimum(col("MinerBurned"), 1.0), st.spec_version), root_prop=col("RootProp"),
         split=split,
         gamma=[[(t, v / U64MAX) for t, v in S[n]["SubnetGammaEmission"]] for n in nets],
         gamma_enabled=col("SubnetGammaEnabled", dtype=bool),

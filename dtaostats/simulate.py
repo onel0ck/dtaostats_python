@@ -128,6 +128,7 @@ def run(sn: Subnets, scenarios=(Scenario(),), horizons=(C.BLOCKS_PER_DAY,),
     emit = sn.emit
     enabled = emit & sn.emission_enabled
     miner_burned = np.where(emit, sn.miner_burned, 1.0)
+    share_burned = np.where(emit, sn.share_burned, 1.0)
     burn, recycle, owner, validator, miner = sn.split.T
     # epoch with no miner incentive: validators get the miner slot too (drain_pending)
     validator = np.where(sn.no_incentive, validator + miner, validator)
@@ -152,7 +153,7 @@ def run(sn: Subnets, scenarios=(Scenario(),), horizons=(C.BLOCKS_PER_DAY,),
     for k, mark in _steps(schedule):
         # -- 1. emission shares (subnet_emissions.rs::get_shares)
         mp_e = np.where(emit, mp, 0.0)
-        pre_gate = np.where(emit, C.scale_by_miner_burn(C.price_shares(mp_e), miner_burned), 0.0)
+        pre_gate = np.where(emit, C.scale_by_miner_burn(C.price_shares(mp_e), share_burned), 0.0)
         if (block + k) // C.EMISSION_BAR_UPDATE_INTERVAL > block // C.EMISSION_BAR_UPDATE_INTERVAL:
             bars = np.array([C.emission_gate_bar(row[emit], sn.bar_rank, sn.bar_quantile)
                              for row in pre_gate])[:, None]

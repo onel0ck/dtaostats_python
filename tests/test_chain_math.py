@@ -31,6 +31,11 @@ class EmissionTest(unittest.TestCase):
         s = C.scale_by_miner_burn(np.array([0.25, 0.75]), np.array([1.0, 1.0]))
         np.testing.assert_allclose(s, [0.25, 0.75])
 
+    def test_miner_burn_leaves_the_shares_alone_from_spec_505(self):
+        shares, burned = np.array([0.25, 0.75]), np.array([1.0, 0.0])
+        np.testing.assert_allclose(C.scale_by_miner_burn(shares, C.share_burn(burned, 502)), [0.0, 1.0])
+        np.testing.assert_allclose(C.scale_by_miner_burn(shares, C.share_burn(burned, 505)), shares)
+
     def test_emission_gate(self):
         shares = np.array([0.4, 0.3, 0.2, 0.06, 0.04])
         self.assertEqual(C.emission_gate_bar(shares, rank=2, quantile=0.0), 0.3)

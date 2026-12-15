@@ -190,8 +190,10 @@ with all subnets and scenarios in one numpy array. The steps are 10 blocks
 to day 1, 60 to day 7 and 210 to day 28 ("Step size"). Each step does what
 `coinbase/run_coinbase.rs::run_coinbase` does per block:
 
-1. **Shares.** EMA price shares (`get_shares_price_ema`), scaled by
-   1 − `MinerBurned` (`scale_price_shares_by_miner_burn`), then the gate
+1. **Shares.** EMA price shares (`get_shares_price_ema`), up to spec 502
+   scaled by 1 − `MinerBurned` (`scale_price_shares_by_miner_burn`; v505
+   removed it, and `chain.py::share_burn` follows the spec of the block),
+   then the gate
    s/(1 + (θ/s)^h). θ is re-ranked every 360 blocks
    (`maybe_update_emission_gate_bar`).
 2. **Injection.** 0.5 τ/block x share. Alpha goes in at the current price,

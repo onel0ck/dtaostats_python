@@ -22,7 +22,8 @@ DEFAULT_URL = "ws://127.0.0.1:9944"
 TESTED_SPEC_VERSION = 502   # subtensor v502: storage layout checked, coinbase replayed (README)
 # the earlier specs checked the same way (500 never ran on finney), so past blocks need no
 # warning either: README "Runtime upgrades 498 -> 502"
-TESTED_SPEC_VERSIONS = (497, 498, 499, 501, TESTED_SPEC_VERSION)
+# 505: checked before finney ran it, against the v505 runtime built natively (README)
+TESTED_SPEC_VERSIONS = (497, 498, 499, 501, TESTED_SPEC_VERSION, 505)
 
 
 def parse_args(argv=None):

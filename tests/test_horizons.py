@@ -7,7 +7,9 @@ import os
 import tempfile
 import unittest
 
-from dtaostats import cli, metrics, model, output
+import numpy as np
+
+from dtaostats import chain, cli, metrics, model, output
 from dtaostats import storage as st
 
 FIXTURE = os.path.join(os.path.dirname(__file__), "fixtures", "snapshot_9630140.json.gz")
@@ -20,6 +22,8 @@ class HorizonsTest(unittest.TestCase):
         state = asyncio.run(st.fetch_state(st.SnapshotSource(raw), meta["block"], meta["hash"],
                                            meta["spec"]))
         cls.sn = model.build(state)
+        state.spec_version = 505
+        cls.sn505 = model.build(state)
 
     def test_parse(self):
         hs = metrics.parse_horizons("28d, 1d,7d,12h,1w")
@@ -29,6 +33,20 @@ class HorizonsTest(unittest.TestCase):
         for bad in ("", "0d", "3x", "d", "400d"):
             with self.assertRaises(ValueError):
                 metrics.parse_horizons(bad)
+
+    def test_spec_505_stops_lowering_the_share_of_burning_subnets(self):
+        sn, new = self.sn, self.sn505
+        burning = sn.emit & sn.emission_enabled & (sn.miner_burned > 0.99) & (sn.moving_price > 0)
+        self.assertTrue(burning.any())
+        np.testing.assert_array_equal(new.miner_burned, sn.miner_burned)   # still reported, still burned
+        tao_new, tao_old = (sum(chain.next_block_emission(s, s.block + 1)[i] for i in (0, 2))
+                            for s in (new, sn))
+        self.assertTrue((tao_new[burning] > tao_old[burning]).all())
+        self.assertAlmostEqual(tao_new.sum(), tao_old.sum(), places=9)   # only shared out differently
+        hs = metrics.parse_horizons("7d")
+        a, b = (metrics.compute(s, step=360, horizons=hs)[0] for s in (sn, new))
+        worst = int(sn.netuid[np.argmax(np.where(burning, sn.miner_burned * sn.moving_price, 0))])
+        self.assertLess(b[worst]["price_drop_one_week"], a[worst]["price_drop_one_week"])
 
     def test_custom_horizons_name_their_columns(self):
         hs = metrics.parse_horizons("12h,3d")

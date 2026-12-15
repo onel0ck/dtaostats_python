@@ -5,8 +5,9 @@ straight from a subtensor node and writes `dtaostats.json` and
 `dtaostats.csv` for every block: pool state, liquidation and dereg numbers,
 yields, and a "nobody trades" forecast of the coinbase (1 day, 1 week and
 4 weeks by default). It follows the current chain logic, subtensor spec 502
-(finney since block 9695241). For everything it reads, specs 497-501 are the same,
-so older blocks work too.
+(finney since block 9695241), and is ready for v505: the one rule that
+changes follows the spec of the block. For everything it reads, specs
+497-501 equal 502, so older blocks work too.
 How each number is computed: [DESIGN.md](DESIGN.md). Every key, with its
 unit: [SCHEMA.md](SCHEMA.md).
 
@@ -159,6 +160,29 @@ The four spec-497 pairs give 1.0, 0.99 and 2.8 rao. The recomputed
 `EmissionGateBar` equals the stored one to 2e-16 relative.
 `scripts/replay_check.py` repeats the check against any archive node, and
 nine of the pairs are fixtures in `tests/test_replay.py`.
+
+## Ready for v505
+
+v505 was tagged on 14 December; finney still ran 502 when this was written
+(15 December). One rule the model uses changes: v505 removes
+`scale_price_shares_by_miner_burn`, so a subnet that burns its miner
+emission keeps its full share of the TAO emission. `chain.py::share_burn`
+applies the old rule up to spec 502 and the new one from 505. The spec is
+read with every block, so the switch needs no restart and no new version.
+
+* **Size.** At block 9728315 the new rule moves `yield_4wpct` by a median of
+  0.36 points (p90 2.4, max 17.7 on sn95); 33 of 135 subnets move by more
+  than 1 point. A forecast made before the switch uses the rule of its block.
+* **Check.** The v505 runtime, built natively, executed one block on the
+  state of block 9728508. The prediction is within 1.0 rao (TAO in), 0.98 rao
+  (chain buy) and 3.23 rao (alpha in) on all 135 subnets. With the old rule
+  it is off by up to 4.9 million rao. It is a test in `tests/test_replay.py`.
+* **Not modelled.** v505 also recycles the validators' alpha of an epoch that
+  pays no dividend. The sell allowance for baskets and the lending pallet
+  are new and depend on user calls.
+* **Storage.** v505 adds maps in the subtensor pallet; by its source, the
+  items we read are unchanged. They are not yet compared with the metadata
+  of a 505 block (`scripts/storage_schema.py --compare`).
 
 ## Runtime upgrades 498 → 502
 

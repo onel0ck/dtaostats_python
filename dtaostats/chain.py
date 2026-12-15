@@ -71,8 +71,21 @@ def price_shares(moving_prices):
     return _normalise(moving_prices, 0.0)
 
 
+# First runtime whose get_shares leaves MinerBurned out: v505 removed
+# scale_price_shares_by_miner_burn, so a subnet that burns its miner emission keeps its share.
+NO_BURN_SCALING_SPEC = 505
+
+
+def share_burn(miner_burned, spec_version: int):
+    """The burned fraction that lowers a subnet's share of the TAO emission under this spec."""
+    return miner_burned * 0.0 if spec_version >= NO_BURN_SCALING_SPEC else miner_burned
+
+
 def scale_by_miner_burn(shares, miner_burned):
-    """subnet_emissions.rs::scale_price_shares_by_miner_burn (all-zero -> keep price shares)."""
+    """subnet_emissions.rs::scale_price_shares_by_miner_burn (all-zero -> keep price shares).
+
+    Specs up to 502. Pass `share_burn(...)`: zero from spec 505 on, which leaves the shares as is.
+    """
     return _normalise(shares * (1.0 - np.minimum(miner_burned, 1.0)), shares)
 
 
@@ -153,7 +166,7 @@ def next_block_emission(sn, block: int):
     against the values the chain recorded at the next block.
     """
     mp = np.where(sn.emit, sn.moving_price, 0.0)
-    pre_gate = scale_by_miner_burn(price_shares(mp), np.where(sn.emit, sn.miner_burned, 1.0))
+    pre_gate = scale_by_miner_burn(price_shares(mp), np.where(sn.emit, sn.share_burned, 1.0))
     bar = sn.gate_bar
     if block % EMISSION_BAR_UPDATE_INTERVAL == 0 or bar <= 0:
         fresh = emission_gate_bar(pre_gate[sn.emit], sn.bar_rank, sn.bar_quantile)

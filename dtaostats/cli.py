@@ -23,8 +23,8 @@ TESTED_SPEC_VERSION = 502   # subtensor v502: storage layout checked, coinbase r
 # the earlier specs checked the same way (500 never ran on finney), so past blocks need no
 # warning either: README "Runtime upgrades 498 -> 502"
 # 505: checked before finney switched, against the v505 runtime built natively; 506 = 505 with a new
-# number, 507 changes a childkey check only; both replayed on live blocks (README)
-TESTED_SPEC_VERSIONS = (497, 498, 499, 501, TESTED_SPEC_VERSION, 505, 506, 507)
+# number, 507 changes a childkey check only, 508 rounding and bookkeeping; replayed on live blocks (README)
+TESTED_SPEC_VERSIONS = (497, 498, 499, 501, TESTED_SPEC_VERSION, 505, 506, 507, 508)
 
 
 def parse_args(argv=None):

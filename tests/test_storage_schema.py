@@ -73,6 +73,11 @@ class StorageSchemaV507Test(StorageSchemaV506Test):
     SPEC = 507
 
 
+class StorageSchemaV508Test(StorageSchemaV506Test):
+    """Spec 508 (finney since block 9737440): the same items again."""
+    SPEC = 508
+
+
 class StorageSchemaV497Test(StorageSchemaTest):
     """Spec 497 (finney before block 9638795): past blocks decode with the same layout."""
     SPEC = 497

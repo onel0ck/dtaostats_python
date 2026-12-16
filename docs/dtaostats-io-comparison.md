@@ -11,10 +11,11 @@ checks the rows.
 | `liq_price` | ≤ 4e-15 relative | |
 | `tao_dereg_excess` | ≤ 0.01 τ on the 104 subnets with the old dissolution rule | under the alpha_in-diluted rule, buying always lowers the payout per alpha, so we report 0 |
 | `alpha_out` | exact on 63 | the original adds a fixed amount per netuid (17,473 α on 1-64). We report `SubnetAlphaOut` as stored; the chain applied its own per-netuid fix (`migrate_fix_rao_alpha_out_accounting.rs`, lines 106-125) |
-| `alpha_burned` | median 1.3 % | follows from `alpha_out`, plus pending alpha counted as held |
+| `alpha_burned` | median 1.3 % | follows from `alpha_out` |
 | `root_prop` | median 5e-4 | ours is the chain's `RootProp`; the original derives it from its offset alpha_out |
-| `alpha_held`, `alpha_ratio` | median 8e-5; exact with `--alpha-held staked-only` | pending alpha |
-| `tao_locked`, `low_price`, `eq_price` | median 4e-5 to 8e-5 | pending alpha |
+| `alpha_held`, `alpha_ratio` | ≤ 4e-15 relative | |
+| `tao_locked`, `low_price` | ≤ 3e-6 relative | |
+| `eq_price` | ≤ 2e-06 relative | |
 | takeover block | ≤ 7e-10 | `F`, `gain*` not reproduced ([takeover-columns.md](takeover-columns.md)) |
 | `miner_burn` | equal on 123 | we use the `MinerBurned` that drives emission |
 | `burnpct` | equal on 68 | the original uses a fixed 41 % miner share |

@@ -147,10 +147,11 @@ The pool is a Balancer weighted pool (`swap/src/pallet/balancer.rs`):
 spot = (w1/w)·y/x, and selling dx alpha returns y·(1 − (x/(x+dx))^(w1/w)).
 Every key, with its unit and source, is in [SCHEMA.md](SCHEMA.md).
 
-*alpha_held* also counts alpha in `SubnetAlphaOut` that is not yet staked:
-pending epoch emissions (`Pending*Emission`, `PendingRootAlphaDivs`,
-`PendingOwnerCut`), queued basket credits and unconverted gamma. Without it,
-`alpha_burned` would swing by up to one epoch of emission every tempo.
+*alpha_held* is `TotalAlphaStaked` plus protocol alpha. `SubnetAlphaOut` also has alpha
+that is not staked yet, shown apart as `alpha_pending`: pending epoch emissions (`Pending*Emission`, `PendingRootAlphaDivs`,
+`PendingOwnerCut`), queued basket credits and unconverted gamma. It is part
+of `alpha_burned` until it is staked, so that column moves by up to one epoch of emission
+every tempo (at most 1,361 α at block 9731491); `--alpha-held with-pending` removes that.
 *Protocol alpha* is held but never sold. It is left out of the dump in
 `tao_locked` / `low_price`, but it shares in a dissolution.
 
@@ -453,8 +454,9 @@ alternative is an option (README, "Choices"). The values used are written to
    peaks at 2.3x its start, and every queue is empty by day 28. `off` flushes
    every queue on its visit; it changes `yield_4wpct` by less than 0.05 pp
    there, but releases the queues of block 0 on day 1.
-4. **alpha_held** (`--alpha-held`, default `with-pending`); `staked-only`
-   reproduces the original.
+4. **alpha_held** (`--alpha-held`, default `staked-only`, the original's
+   definition); `with-pending` adds `alpha_pending`. Only the columns derived from
+   held alpha change; the forecast is the same.
 5. **alpha_burned** (`--alpha-burned`, default `conservation` = alpha_out −
    held). `counter` uses `AlphaAssets.AlphaBurned`, which is 1.4k-5.9k α
    higher on subnets registered before block 8.4M: their counters start from

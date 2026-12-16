@@ -83,7 +83,7 @@ def forecast_keys(horizons) -> list:
 class Choices:
     """Modelling choices where the chain does not decide the answer (README "Choices")."""
     root_sell: float = 1.0               # fraction of root dividends claimed and sold
-    alpha_held: str = "with-pending"     # or "staked-only": TotalAlphaStaked + protocol
+    alpha_held: str = "staked-only"      # TotalAlphaStaked + protocol; or "with-pending": + pending
     alpha_burned: str = "conservation"   # or "counter": AlphaAssets.AlphaBurned
     yield_base: str = "dividend-stake"   # or "all-staked": the original's base (all stake, no take)
     takeover_tao: float = 3000.0         # TH of the takeover columns
@@ -93,7 +93,7 @@ class Choices:
     def __post_init__(self):
         if not 0.0 <= self.root_sell <= 1.0:
             raise ValueError("root_sell must be within [0, 1]")
-        for name, allowed in (("alpha_held", ("with-pending", "staked-only")),
+        for name, allowed in (("alpha_held", ("staked-only", "with-pending")),
                               ("alpha_burned", ("conservation", "counter")),
                               ("yield_base", ("dividend-stake", "all-staked")),
                               ("miner_sell", ("all", "own-hotkey")),
@@ -102,11 +102,13 @@ class Choices:
                 raise ValueError(f"{name} must be one of {allowed}")
 
 
+def counted_pending(sn: Subnets, choices: Choices):
+    """Pending alpha that the alpha_held column counts. The forecast always has all of it:
+    the next epochs stake it, whatever the column shows."""
+    return sn.pending if choices.alpha_held == "with-pending" else np.zeros(sn.n)
+
+
 def _apply_choices(sn: Subnets, choices: Choices) -> Subnets:
-    if choices.alpha_held == "staked-only":
-        z = np.zeros(sn.n)       # pending alpha, root dividends in the pipeline included, ignored
-        sn = dataclasses.replace(sn, pending=z, pending_root=z,
-                                 basket_queue=np.zeros_like(sn.basket_queue))
     if choices.miner_sell == "all":
         sn = dataclasses.replace(sn, miner_own=np.ones(sn.n))
     if choices.yield_base == "all-staked":
@@ -188,7 +190,7 @@ def compute(sn: Subnets, step: int = simulate.DEFAULT_STEP, choices: Choices = C
     x, y, w = sn.x, sn.y, sn.w
     price = np.where(x > 0, y / np.where(x > 0, x, 1), 0.0)       # legacy "price": TAO_in / alpha_in
     spot = C.balancer_price(x, y, w)                               # what swaps actually start at
-    held = sn.staked + sn.protocol + sn.pending
+    held = sn.staked + sn.protocol + counted_pending(sn, choices)
     burned = sn.burned_counter if choices.alpha_burned == "counter" \
         else np.maximum(sn.alpha_out - held, 0.0)
     sellable = held - sn.protocol            # protocol-owned (chain-bought) alpha is never sold

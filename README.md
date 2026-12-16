@@ -104,7 +104,7 @@ scheme://host:port only, and `meta.settings` lists the run's settings.
 
 ```json
 {"time": 1796165748.0, "block": 9630140, "chain_buy_per_block": 0.323, "...": "...",
- "sn1": {"price": 0.0053, "tao_in": 20717.6, "alpha_held": 1526427.6, "liq_price": 0.01357,
+ "sn1": {"price": 0.0053, "tao_in": 20717.6, "alpha_held": 1526291.8, "liq_price": 0.01357,
          "yield_per_day": 0.159, "price_drop_one_day": 0.0163, "dereg_rank": 71, "...": "..."},
  "meta": {"block_hash": "0x86cc...", "spec_version": 497, "forecast_block": 9630140, "...": "..."}}
 ```
@@ -142,9 +142,16 @@ block…; [docs/dtaostats-io-comparison.md](docs/dtaostats-io-comparison.md)).
 | `net_yield_per_4week%` | 6.1665 | 3.9131 | from the two above |
 | `est_yield_per_4week%` = `yield_4wpct` | 3.6382 | 1.8859 | also miners selling all their incentive |
 | `alpha_out` | 2,581,752.8 | 2,564,279.8 | the old value adds 17,473 α on netuids 1-64; ours is `SubnetAlphaOut` as stored |
-| `alpha_burned` | 1,055,461.0 | 1,037,852.2 | follows from `alpha_out` and pending alpha |
-| `alpha_held` | 1,526,291.8 | 1,526,427.6 | includes alpha emitted but not yet staked (`--alpha-held staked-only` = old) |
+| `alpha_burned` | 1,055,461.0 | 1,037,988.0 | follows from `alpha_out` |
 | `root_prop` | 0.13434 | 0.13465 | ours is the chain's `RootProp`; the old one is derived from its `alpha_out` |
+
+**Alpha held and burned.** `alpha_held` is the chain's own total, `TotalAlphaStaked`,
+plus protocol alpha; `alpha_burned` is `SubnetAlphaOut` minus that. We do not derive held
+alpha as `alpha_out − AlphaBurned − pending`, because those three counters do not add up
+on the chain: at block 9731491 that gives up to 7,522 α less than the stake really there,
+more than 1 α off on 109 of 135 subnets. Alpha emitted but not yet staked (all the
+`Pending*` maps, `PendingBasketDeposits` and unconverted gamma; median 296 α, at most
+1,361 α per subnet) is in its own column, `alpha_pending`, and the forecast stakes it.
 
 **Exactness.** From the state at block B, `chain.next_block_emission`
 predicts what the chain records at block B+1, per subnet. Over 26 block
@@ -264,7 +271,7 @@ The values used are recorded in `meta.choices`; background is in
 | `--root-sell F` | `1`: every root dividend reaching a basket is claimed and sold | any fraction |
 | `--miner-sell` | `all`: miners sell all the incentive an epoch pays them (original) | `own-hotkey`: no incentive autostaked to another hotkey, none of hotkeys that also earn dividends |
 | `--basket-check` | `chain`: a root dividend reaches a basket only when `basket_flush.rs`'s price checks admit it | `off`: every queue is flushed on its visit |
-| `--alpha-held` | `with-pending`: also count emitted, not yet staked alpha | `staked-only` (original) |
+| `--alpha-held` | `staked-only`: `TotalAlphaStaked` + protocol alpha (original) | `with-pending`: plus alpha the next epochs will stake |
 | `--alpha-burned` | `conservation`: alpha_out − held | `counter`: `AlphaBurned` |
 | `--yield-base` | `dividend-stake`: earners' stake, net of take | `all-staked` (original) |
 | `--takeover-tao T` | `3000` | budget TH of the takeover columns |

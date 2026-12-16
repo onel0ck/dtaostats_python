@@ -79,7 +79,7 @@ Rules:
 | `tao_in` | C | τ | `SubnetTAO` |
 | `alpha_in` | C | α | `SubnetAlphaIn` |
 | `alpha_out` | C | α | `SubnetAlphaOut` |
-| `alpha_held` | C | α | staked + protocol + pending (`--alpha-held`) |
+| `alpha_held` | C | α | `TotalAlphaStaked` + protocol alpha (`--alpha-held with-pending` adds `alpha_pending`) |
 | `alpha_burned` | C | α | alpha_out − alpha_held (`--alpha-burned`) |
 | `alpha_ratio` | C | ratio | alpha_in / alpha_held. CSV: `alpha_in/alpha_held` |
 | `tao_locked` | C | τ | TAO left in the pool after every holder sold (protocol alpha excluded) |

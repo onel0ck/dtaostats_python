@@ -67,9 +67,10 @@ def parse_args(argv=None):
                    metavar="FRACTION",
                    help="fraction of root dividends assumed claimed and sold in the headline "
                         "drop/yield columns (default 1 = all, as on dtaostats.io)")
-    c.add_argument("--alpha-held", choices=("with-pending", "staked-only"),
-                   default=env("DTAOSTATS_ALPHA_HELD", "with-pending"),
-                   help="count emitted-but-unstaked alpha as held (default) or only staked+protocol")
+    c.add_argument("--alpha-held", choices=("staked-only", "with-pending"),
+                   default=env("DTAOSTATS_ALPHA_HELD", "staked-only"),
+                   help="alpha_held = TotalAlphaStaked + protocol alpha (default), or also the "
+                        "pending alpha of the next epochs (always in column alpha_pending)")
     c.add_argument("--alpha-burned", choices=("conservation", "counter"),
                    default=env("DTAOSTATS_ALPHA_BURNED", "conservation"),
                    help="alpha_burned = alpha_out - held (default) or the AlphaBurned counter")

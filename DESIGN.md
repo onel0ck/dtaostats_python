@@ -4,8 +4,8 @@ dtaostats reads one block's worth of subtensor storage, computes the
 dtaostats.io metrics from it, runs a 28-day "nobody trades" forward
 simulation of the coinbase, and writes `dtaostats.json` / `dtaostats.csv`.
 All chain logic mirrors subtensor **v498**, which equals the current Finney
-runtime **v506** in everything we read but one rule, which follows the spec of the
-block (README, "Runtime upgrade 502 → 506"),
+runtime **v507** in everything we read but one rule, which follows the spec of the
+block (README, "Runtime upgrades 502 → 507"),
 as does v497 ("Runtime upgrade 497 → 498" below). Paths are relative to `pallets/` and the same in both tags. Longer
 derivations are in [docs/](docs/).
 

@@ -68,6 +68,11 @@ class StorageSchemaV506Test(StorageSchemaTest):
             self.assertEqual(json.load(f)["storage"], self.meta)
 
 
+class StorageSchemaV507Test(StorageSchemaV506Test):
+    """Spec 507 (finney since block 9730747): the same items again."""
+    SPEC = 507
+
+
 class StorageSchemaV497Test(StorageSchemaTest):
     """Spec 497 (finney before block 9638795): past blocks decode with the same layout."""
     SPEC = 497

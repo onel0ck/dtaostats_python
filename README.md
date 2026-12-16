@@ -4,8 +4,8 @@ Computes the [dtaostats.io](https://dtaostats.io) per-subnet statistics
 straight from a subtensor node and writes `dtaostats.json` and
 `dtaostats.csv` for every block: pool state, liquidation and dereg numbers,
 yields, and a "nobody trades" forecast of the coinbase (1 day, 1 week and
-4 weeks by default). It follows the current chain logic, subtensor spec 506
-(finney since block 9729425). The one rule that changed since 502 follows
+4 weeks by default). It follows the current chain logic, subtensor spec 507
+(finney since block 9730747). The one rule that changed since 502 follows
 the spec of the block, so older blocks (from spec 497) work too.
 How each number is computed: [DESIGN.md](DESIGN.md). Every key, with its
 unit: [SCHEMA.md](SCHEMA.md).
@@ -160,7 +160,7 @@ The four spec-497 pairs give 1.0, 0.99 and 2.8 rao. The recomputed
 `scripts/replay_check.py` repeats the check against any archive node, and
 nine of the pairs are fixtures in `tests/test_replay.py`.
 
-## Runtime upgrade 502 → 506
+## Runtime upgrades 502 → 507
 
 Finney went from 502 straight to 506 at block 9729425 (15 December). v506 is
 v505 with a new version number. One rule the model uses changed: v505 removed
@@ -175,11 +175,14 @@ read with every block, so the switch needed no restart.
 * **Check on the live chain.** `scripts/replay_check.py` on blocks 9729440,
   9729460 and 9729480 (spec 506): within 1.0 rao (TAO in), 1.03 rao (chain
   buy) and 3.2 rao (alpha in) on all 135 subnets.
+* **v507** followed the same day (block 9730747). It changes one childkey check
+  and nothing read or modelled here. On blocks 9730900, 9731100 and 9731200
+  the replay is within 1.0, 0.98 and 2.9 rao.
 * **Check before the switch.** The v505 runtime, built natively, executed one
   block on the state of block 9728508, with the same agreement. The old rule
   is off by up to 4.9 million rao there. It is a test in `tests/test_replay.py`.
 * **Storage.** The 74 items read here have the same hashers and defaults in
-  the metadata of spec 506 as in 498 (`tests/test_storage_schema.py`).
+  the metadata of specs 506 and 507 as in 498 (`tests/test_storage_schema.py`).
 * **Not modelled.** v505 also recycles the validators' alpha of an epoch that
   pays no dividend. The sell allowance for baskets and the lending pallet
   are new and depend on user calls.
